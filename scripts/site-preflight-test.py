@@ -21,7 +21,7 @@ class PreflightTest(unittest.TestCase):
     def setUpClass(cls):
         cls.tmp = tempfile.TemporaryDirectory(prefix='gitdocket-preflight-regression-')
         cls.root = pathlib.Path(cls.tmp.name)
-        for path in ['site', 'docs', 'examples', 'scripts/extensions', 'release/public-export.json', 'README.md']:
+        for path in ['site', 'docs', 'examples', 'scripts/extensions', 'release/public-export.json', 'packages/core/package.json', 'README.md']:
             source, destination = ROOT / path, cls.root / path
             destination.parent.mkdir(parents=True, exist_ok=True)
             if source.is_dir():
@@ -49,6 +49,13 @@ class PreflightTest(unittest.TestCase):
 
     def test_maintained_source_passes(self):
         self.assertEqual(self.errors(), [])
+
+    def test_candidate_readme_tracks_the_package_while_site_tracks_publication(self):
+        product = json.loads((self.root / 'packages/core/package.json').read_text())['version']
+        with self.changed('packages/core/package.json', lambda b: json.dumps({**json.loads(b), 'version': '9.9.9'}).encode()):
+            self.assertTrue(any(x.startswith('README.md: current release declaration') for x in self.errors()))
+            with self.changed('README.md', lambda b: b.replace(product.encode(), b'9.9.9')):
+                self.assertEqual(self.errors(), [])
 
     def test_stale_homepage_release_is_detected(self):
         with self.changed('site/index.html', lambda b: b.replace(self.version.encode(), b'0.0.1')):

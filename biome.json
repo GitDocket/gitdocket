@@ -22,7 +22,28 @@
     {
       "includes": [
         "docket/assets/extensions/dkt199/setup.json",
-        "docket/assets/website/dkt239/preview.json"
+        "docket/assets/site-audit/2026-10-05/audit.json",
+        "docket/assets/site-audit/2026-10-05/content.json",
+        "docket/assets/site-audit/2026-10-05/implementation/accepted-closure.json",
+        "docket/assets/site-audit/2026-10-05/implementation/archive-verification.json",
+        "docket/assets/site-audit/2026-10-05/implementation/cli-verification.json",
+        "docket/assets/site-audit/2026-10-05/implementation/export-detail.json",
+        "docket/assets/site-audit/2026-10-05/implementation/feedback-setup.json",
+        "docket/assets/site-audit/2026-10-05/implementation/final-children.json",
+        "docket/assets/site-audit/2026-10-05/implementation/final-export.json",
+        "docket/assets/site-audit/2026-10-05/implementation/launch-completion.json",
+        "docket/assets/site-audit/2026-10-05/implementation/mail-after-google.json",
+        "docket/assets/site-audit/2026-10-05/implementation/mail-before-google.json",
+        "docket/assets/site-audit/2026-10-05/implementation/preflight-implementation.json",
+        "docket/assets/site-audit/2026-10-05/implementation/preflight-preview.json",
+        "docket/assets/site-audit/2026-10-05/implementation/preflight-production.json",
+        "docket/assets/site-audit/2026-10-05/implementation/receipt.json",
+        "docket/assets/site-audit/2026-10-05/implementation/social-preview.json",
+        "docket/assets/site-audit/2026-10-05/implementation/star-navigation.json",
+        "docket/assets/site-audit/2026-10-05/implementation/www-live.json",
+        "docket/assets/site-audit/2026-10-05/implementation/www-plan.json",
+        "docket/assets/website/dkt239/preview.json",
+        "docket/assets/website/dkt297/browser-probe.json"
       ],
       "formatter": {
         "enabled": false

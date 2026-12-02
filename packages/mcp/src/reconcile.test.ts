@@ -76,7 +76,7 @@ test("MCP reconciliation uses bound checkout, retains typed recovery receipts an
     const call = async (name: string, args: Record<string, unknown>) => {
       const result = await client.callTool({
         name,
-        arguments: args,
+        arguments: { ...args, target: { root } },
         _meta: { "docket/target": { root } },
       });
       const text = (result.content as { text: string }[])

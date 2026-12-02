@@ -171,9 +171,10 @@ def source_checks(root, version):
             if 'v' in query and query['v'] != [digest(destination.read_bytes())[:12]]:
                 errors.append(rel + ': stale asset cache hash ' + link)
             routes[u.path + ('?' + u.query if u.query else '')] = (destination, 200)
+    package_version = json.loads((root / 'packages/core/package.json').read_text())['version']
     for rel in ('README.md', 'docs/cli.md', 'docs/npm.md', 'docs/homebrew.md', 'docs/extensions.md'):
         text = (root / rel).read_text()
-        errors.extend(rel + ': ' + e for e in version_errors(text, version))
+        errors.extend(rel + ': ' + e for e in version_errors(text, package_version if rel == 'README.md' else version))
         errors.extend(rel + ': ' + e for e in command_status_errors(text.replace('`', '')))
     sitemap = ET.fromstring((site / 'sitemap.xml').read_bytes())
     urls = [x.text for x in sitemap.findall('{http://www.sitemaps.org/schemas/sitemap/0.9}url/{http://www.sitemaps.org/schemas/sitemap/0.9}loc')]

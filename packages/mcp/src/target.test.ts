@@ -13,7 +13,11 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
-import { LocalFileStore, parseConfig } from "@gitdocket/core";
+import {
+  InMemoryFileStore,
+  LocalFileStore,
+  parseConfig,
+} from "@gitdocket/core";
 import { TelemetryStore } from "@gitdocket/core/telemetry";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
@@ -610,5 +614,231 @@ test("routed telemetry uses the selected checkout and excludes root paths, ident
     if (old === undefined) delete process.env.DOCKET_TELEMETRY_DIR;
     else process.env.DOCKET_TELEMETRY_DIR = old;
     await rm(f.base, { recursive: true, force: true });
+  }
+});
+
+test("all tool schemas expose a strict optional target, and strict document operations consume only tool arguments", async () => {
+  const f = await fixture();
+  const c = await connect(f.main, roots(f.main));
+  try {
+    const { tools } = await c.client.listTools();
+    expect(tools).toHaveLength(25);
+    for (const tool of tools) {
+      const target = tool.inputSchema.properties?.target;
+      expect(target).toMatchObject({
+        type: "object",
+        additionalProperties: false,
+        required: ["root"],
+        properties: {
+          root: { type: "string", minLength: 1, maxLength: 2048 },
+          identity: { type: "string", pattern: "^[a-f0-9]{64}$" },
+        },
+      });
+      expect(target).not.toHaveProperty("anyOf");
+      expect(tool.inputSchema.required ?? []).not.toContain("target");
+    }
+    const target = { root: f.worker };
+    const path = "reference/draft.md";
+    const made = await c.call("document_create", {
+      target,
+      path,
+      type: "Reference",
+      title: "Draft",
+      body: "Draft body.",
+      response: "compact",
+    });
+    expect(made.isError).toBe(false);
+    const verified = { ...target, identity: made.data.checkout.identity };
+    const alias = join(f.base, "alias");
+    await symlink(f.worker, alias);
+    const saved = await c.call(
+      "document_edit",
+      {
+        target: verified,
+        path,
+        expectedVersion: made.data.version,
+        patch: { body: "Edited." },
+      },
+      { root: pathToFileURL(alias).href, identity: verified.identity },
+    );
+    expect(saved.isError).toBe(false);
+    const to = "reference/review.md";
+    const plan = await c.call("document_move_plan", { target, from: path, to });
+    expect(plan.data.applicable).toBe(true);
+    const moved = await c.call("document_move_apply", {
+      target,
+      from: path,
+      to,
+      expectedVersion: plan.data.version,
+    });
+    expect(moved.data.state).toBe("complete");
+    expect(await readFile(join(f.worker, "docket", to), "utf8")).toContain(
+      "Edited.",
+    );
+    expect(await Bun.file(join(f.main, "docket", to)).exists()).toBe(false);
+    expect((await c.call("project_guidance", { target })).isError).toBe(false);
+    expect(c.requests()).toBe(0);
+  } finally {
+    await c.close();
+    await rm(f.base, { recursive: true, force: true });
+  }
+});
+
+test("argument, metadata and pin must each identify the same configured checkout before any write", async () => {
+  const f = await fixture();
+  const c = await connect(f.main, roots(f.main), f.main);
+  try {
+    const missing = join(f.base, "missing");
+    const stale = { root: f.main, identity: "a".repeat(64) };
+    const refused = async (target: unknown, meta: unknown, code: string) => {
+      const result = await c.call(
+        "append_log",
+        { id: "JOB-1", entry: "Refused", target },
+        meta,
+      );
+      expect(result.isError).toBe(true);
+      expect(result.data).toMatchObject({
+        error: { code },
+        mutation: "unchanged",
+        checkout: { matched: false },
+      });
+    };
+    await refused({ root: f.worker }, undefined, "target-mismatch");
+    await refused({ root: f.main }, { root: f.worker }, "target-mismatch");
+    await refused(stale, { root: f.main }, "target-mismatch");
+    await refused({ root: f.main }, stale, "target-mismatch");
+    await refused({ root: f.main }, { root: missing }, "target-unavailable");
+    await refused({ root: missing }, { root: f.main }, "target-unavailable");
+    await refused(
+      { root: join(f.main, "docket") },
+      undefined,
+      "target-unavailable",
+    );
+    for (const target of [
+      null,
+      f.main,
+      {},
+      { root: "" },
+      { root: "relative" },
+      { root: f.main, typo: true },
+      { root: f.main, identity: "abc" },
+      { root: "x".repeat(2049) },
+    ])
+      await refused(target, undefined, "invalid-target");
+    expect(c.requests()).toBe(0);
+    for (const checkout of [f.main, f.worker])
+      expect(
+        await readFile(
+          join(checkout, "docket/work/tasks/JOB-1-shared.md"),
+          "utf8",
+        ),
+      ).toBe(task);
+  } finally {
+    await c.close();
+    await rm(f.base, { recursive: true, force: true });
+  }
+});
+
+test("only missing implicit roots are ignored; receipts identify remaining candidates and reads keep their shape", async () => {
+  const f = await fixture();
+  const stale = roots(join(f.main, "deleted-worktree"));
+  const c = await connect(
+    f.main,
+    [
+      ...stale,
+      ...roots(f.worker),
+      ...roots(f.main),
+      ...roots(join(f.worker, "docket")),
+    ],
+    undefined,
+    false,
+  );
+  const write = () =>
+    c.call("append_log", {
+      id: "JOB-1",
+      entry: "Selected worker",
+      response: "compact",
+    });
+  try {
+    const ambiguous = await write();
+    const candidate = { ...ambiguous.data.checkout.candidates[0] };
+    expect(ambiguous.data).toMatchObject({
+      error: { code: "ambiguous-target" },
+      mutation: "unchanged",
+      checkout: {
+        staleRootsIgnored: 1,
+        matched: false,
+        warnings: [expect.any(String)],
+        candidates: [
+          { root: f.worker, identity: expect.stringMatching(/^[a-f0-9]{64}$/) },
+          { root: f.main, identity: expect.stringMatching(/^[a-f0-9]{64}$/) },
+        ],
+      },
+    });
+    expect(ambiguous.data.recovery).toContain("target: { root }");
+    expect(
+      (await c.call("project_guidance", { target: candidate })).isError,
+    ).toBe(false);
+    await c.switch([...stale, ...roots(join(f.worker, "docket"))]);
+    const selected = await write();
+    expect(selected.data.checkout).toMatchObject({
+      ...candidate,
+      selectedBy: "client-roots",
+      staleRootsIgnored: 1,
+      warnings: [expect.any(String)],
+    });
+    expect(Array.isArray((await c.call("ready", {})).data)).toBe(true);
+    await c.switch(roots(f.worker));
+    expect((await write()).data.checkout).not.toHaveProperty(
+      "staleRootsIgnored",
+    );
+    await c.switch(stale);
+    expect((await write()).data).toMatchObject({
+      error: { code: "target-unavailable" },
+      mutation: "unchanged",
+      checkout: { staleRootsIgnored: 1 },
+    });
+    await c.switch([...stale, { uri: "https://example.invalid/checkout" }]);
+    expect((await write()).data.error.code).toBe("invalid-target");
+    const dangling = join(f.base, "dangling");
+    await symlink(join(f.base, "absent"), dangling);
+    const broken = join(f.base, "broken");
+    await mkdir(broken);
+    for (const path of [dangling, broken, join(f.main, "dirty.txt", "child")]) {
+      await c.switch([...stale, ...roots(path), ...roots(f.worker)]);
+      expect((await write()).data).toMatchObject({
+        error: { code: "target-unavailable" },
+        checkout: { staleRootsIgnored: 1 },
+      });
+    }
+    await writeFile(join(broken, "docket.yaml"), config);
+    await c.switch([...roots(broken), ...roots(f.worker)]);
+    expect((await write()).data.error.code).toBe("target-unavailable");
+    expect(
+      await readFile(join(f.main, "docket/work/tasks/JOB-1-shared.md"), "utf8"),
+    ).toBe(task);
+  } finally {
+    await c.close();
+    await rm(f.base, { recursive: true, force: true });
+  }
+});
+
+test("an embedded store rejects argument routing even when local mode is requested", async () => {
+  const router = new TargetRouter(
+    new InMemoryFileStore(),
+    parseConfig(),
+    undefined,
+    undefined,
+    { local: true },
+  );
+  try {
+    await expect(
+      router.bind(undefined, none, true, { root: process.cwd() }),
+    ).rejects.toMatchObject({
+      code: "target-unavailable",
+      mutation: "unchanged",
+    });
+  } finally {
+    router.close();
   }
 });

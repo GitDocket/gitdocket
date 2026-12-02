@@ -84,6 +84,7 @@ import {
   TargetError,
   type TargetOptions,
   TargetRouter,
+  targetArgument,
 } from "./target";
 
 const MUTATIONS = new Set([
@@ -120,15 +121,19 @@ const summarize = (w: WorkItem) => ({
 });
 
 export function createDocketServer(
-  store: FileStore,
-  config: DocketConfig,
+  store: FileStore | undefined,
+  config: DocketConfig | undefined,
   root?: string,
   resolve?: RepositoryResolver,
   targetOptions: TargetOptions = {},
 ): McpServer {
   const server = new McpServer(
     { name: "docket", version: DOCKET_VERSION },
-    { instructions: `${MARKDOWN_AUTHORING_RULE}\n${TARGETING_RULE}` },
+    {
+      instructions: `${MARKDOWN_AUTHORING_RULE}\n${TARGETING_RULE}`,
+      // Bound SDK validation work while allowing large document bodies as strings.
+      maxToolInputElements: 10_000,
+    },
   );
   const router = new TargetRouter(store, config, root, resolve, targetOptions);
   const owner = new Proxy(router.launchOwner, {
@@ -180,8 +185,14 @@ export function createDocketServer(
                 messageOmitted: false,
               },
               recovery:
-                "Review the intended checkout and current source before retrying; no automatic retarget or rollback is authorized.",
-              checkout: { supported: router.local, matched: false },
+                failure.code === "ambiguous-target"
+                  ? "Retry with target: { root } for the intended checkout. Include its returned identity to guard against changes."
+                  : "Review the intended checkout and current source before retrying; no automatic retarget or rollback is authorized.",
+              checkout: {
+                supported: router.local,
+                matched: false,
+                ...failure.checkout,
+              },
             }
           : receipt),
         ...advisory,
@@ -239,7 +250,11 @@ export function createDocketServer(
       return register(schema, handler);
     return register(schema, async (request, extra) => {
       const params = request.params as
-        | { name?: string; _meta?: Record<string, unknown> }
+        | {
+            name?: string;
+            _meta?: Record<string, unknown>;
+            arguments?: Record<string, unknown>;
+          }
         | undefined;
       const operation = params?.name;
       if (!operation || !OPERATIONS.includes(operation as Operation))
@@ -279,10 +294,10 @@ export function createDocketServer(
                   errorReceipt(
                     operation,
                     { message: texts.join("\n") },
-                    texts.some((t) =>
-                      t.includes(
-                        "Input validation error: Invalid arguments for tool",
-                      ),
+                    texts.some(
+                      (t) =>
+                        t.startsWith("MCP error -32602:") &&
+                        t.includes(`Invalid arguments for tool ${operation}:`),
                     ),
                   ),
                 ),
@@ -331,7 +346,12 @@ export function createDocketServer(
           params?._meta,
           provider,
           MUTATIONS.has(operation),
+          params?.arguments?.target,
         );
+        if (params?.arguments && Object.hasOwn(params.arguments, "target")) {
+          const { target: _target, ...toolArguments } = params.arguments;
+          params.arguments = toolArguments;
+        }
       } catch (error) {
         return observeOperation(
           telemetry,
@@ -361,6 +381,7 @@ export function createDocketServer(
       description:
         "Read current installed package availability, qualified workflow names, project choices and source paths. Read the selected canonical Markdown with source_page and relevant project_guidance before invocation. Only available workflows may be invoked; installation, discovery and tool bindings grant no task or external-write authority. Reread at each work boundary: running sessions may retain stale instructions. No lifecycle mutation or task selection occurs. Results are bounded to 24 KB and paginated; outputLimited explicitly directs oversized package inspection to CLI show before invocation.",
       inputSchema: {
+        target: targetArgument,
         id: z.string().min(1).optional().describe("Optional exact package ID"),
         offset: z.number().int().min(0).optional().default(0),
         limit: z.number().int().min(1).max(100).optional().default(20),
@@ -380,6 +401,7 @@ export function createDocketServer(
       title: "Orient and review",
       description: `${docketIntent("orientation").discovery} The default brief view includes live selections, omitted counts and dated context. Request view: full for the compatibility evidence model, including state-of-play refresh. ${OVERVIEW_SELECTION_RULE} For open epics, call task_list with type: Epic, open: true directly.`,
       inputSchema: {
+        target: targetArgument,
         view: z.enum(["brief", "full"]).optional().default("brief"),
       },
       annotations: READ,
@@ -404,7 +426,10 @@ export function createDocketServer(
     {
       title: "List ready tasks",
       description: READY_QUEUE_DESCRIPTION,
-      inputSchema: { limit: z.number().int().min(1).max(1000).optional() },
+      inputSchema: {
+        target: targetArgument,
+        limit: z.number().int().min(1).max(1000).optional(),
+      },
       annotations: READ,
     },
     async ({ limit }) => {
@@ -427,6 +452,7 @@ export function createDocketServer(
       description:
         "Complete local work inventory with observed worktree progress, optionally filtered by recorded status or type. For open epics, call directly with type: Epic, open: true; no prerequisite overview. History remains included by default for compatibility. Omit limit for all matches; with limit/offset, continue until the final page. Use task_progress to discover tasks existing only on other branches.",
       inputSchema: {
+        target: targetArgument,
         status: z.enum(STATES).optional().describe("filter by status"),
         type: z.enum(WORK_ITEM_TYPES).optional().describe("Task or Epic"),
         open: z
@@ -465,6 +491,7 @@ export function createDocketServer(
       description:
         "Full markdown source and parsed frontmatter for one id (aliases resolve).",
       inputSchema: {
+        target: targetArgument,
         id: z.string().min(1).describe("e.g. DKT-14 or DEC-2"),
       },
       annotations: READ,
@@ -506,7 +533,7 @@ export function createDocketServer(
       title: "Read task progress across worktrees",
       description:
         "Bounded local worktree and committed-ref observations, including foreign-only tasks, conflicts and coverage; read-only.",
-      inputSchema: { id: z.string().optional() },
+      inputSchema: { target: targetArgument, id: z.string().optional() },
       annotations: READ,
     },
     async ({ id }) => {
@@ -535,6 +562,7 @@ export function createDocketServer(
       description:
         "Run complete global conformance and practice validation. Default full view retains the diagnostic array. Summary is bounded to 8 KiB with global severity/category/code counts, prioritized source references and explicit omissions; changed_paths filters warnings only, never global errors. Optional baseline_path reads a complete saved CLI report inside this checkout; missing/incompatible evidence remains unknown. This read does not save reports or run CLI strict policy.",
       inputSchema: {
+        target: targetArgument,
         view: z.enum(["full", "summary"]).optional(),
         changed_paths: z.array(z.string().min(1).max(2048)).max(32).optional(),
         baseline_path: z.string().min(1).max(2048).optional(),
@@ -593,6 +621,7 @@ export function createDocketServer(
       description:
         "Ranked text search across every file in the bundle — tokenized multi-term queries, title/id matches boosted, best hits first; hits carry the owning concept's id plus its link neighborhood (outbound links and backlinks).",
       inputSchema: {
+        target: targetArgument,
         query: z.string().min(1),
         limit: z.number().int().min(1).max(100).optional().default(20),
       },
@@ -615,6 +644,7 @@ export function createDocketServer(
       description:
         "Explicit bounded retrieval of exact bundle Markdown, including log.md. Returns source hash, line range and a continuation cursor; changed sources reject old cursors.",
       inputSchema: {
+        target: targetArgument,
         path: z.string().min(1),
         maxChars: z.number().int().min(1).max(32768).optional(),
         cursor: z
@@ -646,6 +676,7 @@ export function createDocketServer(
     "project_guidance",
     {
       title: "Read project guidance",
+      inputSchema: { target: targetArgument },
       description:
         "Read the optional authored project-guidance entry point before direct or tracked work. Returns exact bounded source, continuation cursor and explicit absent/invalid/unavailable states with link diagnostics. Follow remaining source pages and relevant scoped links using source_page before acting. Does not select work, read active-task state or execute procedures; scope and precedence remain agent judgment.",
       annotations: READ,
@@ -660,7 +691,10 @@ export function createDocketServer(
       description:
         "Refresh the generated bundle index after authorized source changes, preserving authored index regions. Does not select or change tracked work.",
       annotations: WRITE,
-      inputSchema: { response: z.enum(["compact", "full"]).optional() },
+      inputSchema: {
+        target: targetArgument,
+        response: z.enum(["compact", "full"]).optional(),
+      },
     },
     async ({ response }) =>
       reply("index", response, () =>
@@ -690,7 +724,7 @@ export function createDocketServer(
       title: "Inspect a wiki page move",
       description:
         "Plan an ordinary Reference/Spec/Playbook path move without writing. Returns affected paths, supported link replacements, blockers, unmanaged-reference warnings and a complete bundle version. Title-only edits use document_edit.",
-      inputSchema: { from: z.string(), to: z.string() },
+      inputSchema: { target: targetArgument, from: z.string(), to: z.string() },
       annotations: READ,
     },
     async ({ from, to }) =>
@@ -717,6 +751,7 @@ export function createDocketServer(
       description:
         "Plan explicitly selected Docket paths from a local ref or saved linked worktree. Bounded pages identify versions, semantic conflicts, drafts and derived index content; no writes, fetch, Git merge, task completion or application integration claim. Review exact sources before applying.",
       inputSchema: {
+        target: targetArgument,
         selection: reconcileSelectionSchema,
         offset: z.number().int().nonnegative().optional().default(0),
       },
@@ -751,6 +786,7 @@ export function createDocketServer(
       description:
         "Read exact bounded base/local/incoming/proposed source pages for a selected path, guarded by the reviewed plan version. Follow nextOffset for the remaining source before accepting semantic changes.",
       inputSchema: {
+        target: targetArgument,
         selection: reconcileSelectionSchema,
         expectedVersion: z.string(),
         path: z.string(),
@@ -808,7 +844,7 @@ export function createDocketServer(
       annotations: WRITE,
       description:
         "Apply one explicit disposition per selected path using a source-bound plan version. Semantic choices require reasons; terminal imports require acceptCompletion and local transition/dependency policy. Preserve original and planned bytes in a local recovery journal, keep unrelated code/drafts, and regenerate derived index content. No Git history or remote actions.",
-      inputSchema: reconcileApplySchema.shape,
+      inputSchema: { ...reconcileApplySchema.shape, target: targetArgument },
     },
     async (input) =>
       reconciliationReply("reconcile_apply", () =>
@@ -824,7 +860,7 @@ export function createDocketServer(
       annotations: WRITE,
       description:
         "Resume using the retained recovery token; accept only original or already-applied source bytes. Preserve unrelated changes and fail for explicit review when they differ. Repeated successful recovery is a no-op; no rollback or implementation integration is implied.",
-      inputSchema: { token: z.string() },
+      inputSchema: { target: targetArgument, token: z.string() },
     },
     async ({ token }) =>
       reconciliationReply("reconcile_recover", () =>
@@ -840,6 +876,7 @@ export function createDocketServer(
       description:
         "Recompute and apply a reviewed plan from from/to/expectedVersion; repair supported links and index. Does not change tracker state or guidance. If state is recovery_required, retain the receipt and use document_move_recover; originals remain in its journal.",
       inputSchema: {
+        target: targetArgument,
         from: z.string(),
         to: z.string(),
         expectedVersion: z.string(),
@@ -859,7 +896,7 @@ export function createDocketServer(
       title: "Recover an interrupted wiki move",
       description:
         "Resume a move using its recovery token. Validates the journal and original/planned source versions; unrelated changes require explicit reconciliation. Never blindly restore journal bytes.",
-      inputSchema: { token: z.string() },
+      inputSchema: { target: targetArgument, token: z.string() },
       annotations: { ...WRITE, destructiveHint: true },
     },
     async ({ token }) =>
@@ -877,6 +914,7 @@ export function createDocketServer(
       description:
         "Create an ordinary Reference, Spec or Playbook at a bundle-relative path; collisions are rejected. Search for existing knowledge first. Does not track work or activate guidance. Run index afterward.",
       inputSchema: {
+        target: targetArgument,
         path: z.string(),
         type: z.enum(DOCUMENT_TYPES),
         title: z.string(),
@@ -900,7 +938,11 @@ export function createDocketServer(
       title: "Read an editable document or section",
       description:
         "Read the complete body, title, description and version, or supply section to read one level-one section with the whole-source version. Section reads are not complete body drafts. Never use excerpts as replacement bodies.",
-      inputSchema: { path: z.string(), section: z.string().optional() },
+      inputSchema: {
+        target: targetArgument,
+        path: z.string(),
+        section: z.string().optional(),
+      },
       annotations: READ,
     },
     async ({ path, section }) =>
@@ -919,6 +961,7 @@ export function createDocketServer(
       description:
         "Replace the supplied body or one named level-one section, plus optional title/description, at expectedVersion. A newer source conflicts without writing. No tracker transitions or content judgment occur. Refresh discovery after the source batch.",
       inputSchema: {
+        target: targetArgument,
         path: z.string(),
         expectedVersion: z.string(),
         response: z.enum(["compact", "full"]).optional(),
@@ -955,6 +998,7 @@ export function createDocketServer(
       description:
         "Create an accepted Decision under decisions/ with the configured decision prefix and its own sequence. Record context, alternatives, choice and consequences. Does not start tracked work or change project guidance. Run index afterward to refresh the derived index.",
       inputSchema: {
+        target: targetArgument,
         title: z.string().min(1),
         description: z.string().optional(),
         tags: z.array(z.string()).optional(),
@@ -986,6 +1030,7 @@ export function createDocketServer(
       description:
         "Create a Task or Epic with the next coordinated id. Supply body for complete authored Markdown in one exclusive source write (64 KiB); omit it for the legacy Context/Acceptance Criteria skeleton. Returns a usable source version; creation never picks up work. Refresh discovery and lint once after the final source batch.",
       inputSchema: {
+        target: targetArgument,
         title: z.string().min(1),
         type: z.enum(WORK_ITEM_TYPES).optional().default("Task"),
         description: z.string().optional().describe("one-sentence description"),
@@ -1038,6 +1083,7 @@ export function createDocketServer(
       description:
         "Move a work item through the state machine (invalid transitions are rejected). Moving to closed requires a disposition note. A project may permit closed Tasks or Epics to return to todo; that move requires a reason note and preserves the earlier disposition.",
       inputSchema: {
+        target: targetArgument,
         id: z.string().min(1),
         to: z.enum(STATES),
         response: z.enum(["compact", "full"]).optional(),
@@ -1069,6 +1115,7 @@ export function createDocketServer(
       description:
         "Add a dated entry under an item's # Log section (newest first), creating the section if needed.",
       inputSchema: {
+        target: targetArgument,
         id: z.string().min(1),
         entry: z.string().min(1),
         response: z.enum(["compact", "full"]).optional(),

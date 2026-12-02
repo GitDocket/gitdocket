@@ -120,6 +120,16 @@ describe("shipped-history ledger", () => {
     ).toBe("be9e10b3b7f862f977985bf46de26e135cc0b16937e659f2b0c7da7da01f1ed5");
   });
 
+  test("published 0.6.4 bodies remain the exact upgrade merge base", () => {
+    const released = LEDGER.find((entry) => entry.version === "0.6.4");
+    expect(released).toBeDefined();
+    expect(
+      new Bun.CryptoHasher("sha256")
+        .update(JSON.stringify(released?.bodies))
+        .digest("hex"),
+    ).toBe("cbd38c28cc0d1872957c83d4cd814404055c72cb15f8f994fb1dc8e90c04c64a");
+  });
+
   test("published 0.3.0 bodies remain the exact upgrade merge base", () => {
     const released = LEDGER.find((entry) => entry.version === "0.3.0");
     expect(released).toBeDefined();

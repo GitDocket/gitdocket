@@ -1,19 +1,11 @@
 #!/usr/bin/env bun
 
-// docket-mcp — stdio entry point. Repo discovery mirrors the CLI: walk up
-// from cwd to docket.yaml, root the FileStore at the bundle.
-
-import { readFile } from "node:fs/promises";
-import { join } from "node:path";
-import {
-  CONFIG_FILENAME,
-  DOCKET_VERSION,
-  findRepoRoot,
-  LocalFileStore,
-  parseConfig,
-} from "@gitdocket/core";
+import { lstat, realpath } from "node:fs/promises";
+import { resolve } from "node:path";
+import { DOCKET_VERSION, findRepoRoot } from "@gitdocket/core";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { createDocketServer } from "./server";
+import { loadTarget } from "./target";
 
 if (process.argv.length === 3 && process.argv[2] === "--version") {
   console.log(DOCKET_VERSION);
@@ -28,31 +20,29 @@ if (args.length && (args.length !== 2 || args[0] !== "--repo")) {
   process.exit(1);
 }
 const pin = args[1];
-const root = await findRepoRoot(pin ?? process.cwd());
-if (!root) {
-  console.error(
-    "docket-mcp: no docket.yaml found here or in any parent directory",
-  );
-  process.exit(1);
+let root: string | undefined;
+if (pin === undefined) {
+  root = await findRepoRoot(process.cwd());
+} else {
+  try {
+    if (!pin.length || pin.includes("\0")) throw new Error("invalid path");
+    const path = await realpath(resolve(pin));
+    if (!(await lstat(path)).isDirectory()) throw new Error("not a directory");
+    const checkout = await findRepoRoot(path);
+    if (!checkout) throw new Error("missing configuration");
+    root = (await loadTarget(checkout)).root;
+  } catch {
+    console.error(
+      "docket-mcp: --repo must identify an existing directory with a valid Docket checkout and contained bundle.",
+    );
+    process.exit(1);
+  }
 }
 
-let store: LocalFileStore | undefined;
-const resolve = async () => {
-  const config = parseConfig(
-    await readFile(join(root, CONFIG_FILENAME), "utf8"),
-  );
-  const path = join(root, config.bundle);
-  if (store?.root !== path) store = new LocalFileStore(path);
-  return { config, store };
-};
-const initial = await resolve();
-const server = createDocketServer(
-  initial.store,
-  initial.config,
-  root,
-  resolve,
-  { pin: pin ? root : undefined },
-);
+const server = createDocketServer(undefined, undefined, root, undefined, {
+  local: true,
+  pin: pin === undefined ? undefined : root,
+});
 let closing: Promise<void> | undefined;
 const close = () => {
   closing ??= server.close();

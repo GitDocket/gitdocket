@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
-import { join } from "node:path";
-import { loadBundle, loadRepo, readyWorkItems } from "./bundle";
+import { join, relative } from "node:path";
+import { findRepoRoot, loadBundle, loadRepo, readyWorkItems } from "./bundle";
 import { parseConfig } from "./config";
 import { InMemoryFileStore } from "./filestore";
 
@@ -12,6 +12,16 @@ const EXAMPLE_ROOT = join(
   "examples",
   "basic",
 );
+
+test("relative discovery returns an absolute checkout and terminates outside any checkout", async () => {
+  expect(
+    await findRepoRoot(relative(process.cwd(), join(EXAMPLE_ROOT, "docket"))),
+  ).toBe(EXAMPLE_ROOT);
+  const outside = relative(process.cwd(), "/");
+  expect(
+    await findRepoRoot(join(outside, "missing-docket-start")),
+  ).toBeUndefined();
+});
 
 const file = (
   id: string,

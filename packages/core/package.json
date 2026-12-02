@@ -1,6 +1,6 @@
 {
   "name": "@gitdocket/core",
-  "version": "0.6.4",
+  "version": "0.6.5",
   "type": "module",
   "description": "The typed file-and-graph engine behind GitDocket.",
   "license": "Apache-2.0",
@@ -39,6 +39,6 @@
     "unified": "^11.0.5",
     "unist-util-visit": "^5.1.0",
     "yaml": "^2.9.0",
-    "zod": "^4.5.4"
+    "zod": "^4.6.6"
   }
 }

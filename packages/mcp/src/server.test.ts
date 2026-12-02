@@ -68,6 +68,24 @@ const call = async (
 };
 
 describe("tool surface", () => {
+  test("the SDK input limit returns an unchanged validation receipt before document creation", async () => {
+    const { client, store } = await connect();
+    const path = "reference/tags.md";
+    const result = await call(client, "document_create", {
+      path,
+      type: "Reference",
+      title: "Tags",
+      body: "Sample.",
+      tags: Array(10_000).fill("example"),
+    });
+    expect(result.isError).toBe(true);
+    expect(JSON.parse(result.data)).toMatchObject({
+      error: { code: "invalid-arguments" },
+      mutation: "unchanged",
+    });
+    expect(store.files.has(path)).toBe(false);
+  });
+
   test("MCP-only agents receive the writing rule and source-level lint warnings", async () => {
     const { client, store } = await connect();
     expect(client.getInstructions()).toContain(MARKDOWN_AUTHORING_RULE);

@@ -2,7 +2,7 @@
 // (aliases included), duplicate detection, and derived readiness.
 
 import { readFile } from "node:fs/promises";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import { CONFIG_FILENAME, type DocketConfig, parseConfig } from "./config";
 import { mapFiles } from "./file-batch";
 import { type FileStore, LocalFileStore } from "./filestore";
@@ -253,7 +253,7 @@ export function assembleBundle(
 
 /** Walk upward from `start` to the nearest directory containing docket.yaml. */
 export async function findRepoRoot(start: string): Promise<string | undefined> {
-  let dir = start;
+  let dir = resolve(start);
   for (;;) {
     const found = await readFile(join(dir, CONFIG_FILENAME), "utf8").then(
       () => true,

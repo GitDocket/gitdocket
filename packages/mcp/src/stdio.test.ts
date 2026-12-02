@@ -9,8 +9,10 @@ import {
 } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { pathToFileURL } from "node:url";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
+import { ListRootsRequestSchema } from "@modelcontextprotocol/sdk/types.js";
 
 test("the actual stdio --repo pin targets that checkout and rejects a conflicting request before writing", async () => {
   const temp = await realpath(await mkdtemp(join(tmpdir(), "docket-mcp-pin-")));
@@ -255,3 +257,143 @@ test("brief and full overviews agree across actual CLI and stdio MCP without rep
     await rm(root, { recursive: true, force: true });
   }
 }, 15000);
+
+test("global stdio initializes in an empty cwd and routes each call from explicit or client evidence", async () => {
+  const cwd = await realpath(await mkdtemp(join(tmpdir(), "docket-global-")));
+  const checkout = join(cwd, "checkout");
+  try {
+    await mkdir(join(checkout, "docket"), { recursive: true });
+    await writeFile(
+      join(checkout, "docket.yaml"),
+      "project: DKT\nbundle: docket\n",
+    );
+    const missing = join(cwd, "deleted");
+    for (const withRoots of [false, true]) {
+      const client = new Client(
+        { name: "global-config", version: "1" },
+        { capabilities: withRoots ? { roots: {} } : {} },
+      );
+      let requests = 0;
+      if (withRoots)
+        client.setRequestHandler(ListRootsRequestSchema, async () => {
+          requests++;
+          return {
+            roots: [missing, checkout].map((path) => ({
+              uri: pathToFileURL(path).href,
+            })),
+          };
+        });
+      const transport = new StdioClientTransport({
+        command: process.execPath,
+        args: [join(import.meta.dir, "index.ts")],
+        cwd,
+        stderr: "pipe",
+      });
+      let stderr = "";
+      transport.stderr?.on("data", (chunk) => {
+        stderr += chunk;
+      });
+      const call = async (
+        name: string,
+        args: Record<string, unknown>,
+        meta?: Record<string, unknown>,
+      ) => {
+        const result = await client.callTool({
+          name,
+          arguments: args,
+          _meta: meta,
+        });
+        return JSON.parse(
+          (result.content as { text: string }[])[0]?.text ?? "null",
+        );
+      };
+      try {
+        await client.connect(transport);
+        expect((await client.listTools()).tools).toHaveLength(25);
+        const explicit = await call("index", { target: { root: checkout } });
+        expect(explicit.checkout).toMatchObject({
+          root: checkout,
+          selectedBy: "request",
+        });
+        const meta = await call(
+          "ready",
+          {},
+          {
+            "docket/target": {
+              root: checkout,
+              identity: explicit.checkout.identity,
+            },
+          },
+        );
+        expect(meta).toEqual([]);
+        expect(requests).toBe(0);
+        const implicit = await call("index", {});
+        if (withRoots) {
+          expect(implicit.checkout).toMatchObject({
+            root: checkout,
+            selectedBy: "client-roots",
+            staleRootsIgnored: 1,
+            warnings: [expect.any(String)],
+          });
+          expect(await call("ready", {})).toEqual([]);
+          expect(requests).toBe(2);
+        } else {
+          expect(implicit).toMatchObject({
+            error: { code: "target-unavailable" },
+            mutation: "unchanged",
+          });
+        }
+        const refused = await call("index", { target: { root: missing } });
+        expect(refused).toMatchObject({
+          error: { code: "target-unavailable" },
+          mutation: "unchanged",
+        });
+      } finally {
+        await client.close();
+      }
+      expect(stderr).toBe("");
+    }
+  } finally {
+    await rm(cwd, { recursive: true, force: true });
+  }
+}, 15000);
+
+test("invalid pins exit promptly before initialize, including absent children of a valid checkout", async () => {
+  const cwd = await mkdtemp(join(tmpdir(), "docket-invalid-pin-"));
+  try {
+    await mkdir(join(cwd, "docket"));
+    await writeFile(join(cwd, "docket.yaml"), "project: DKT\nbundle: docket\n");
+    await mkdir(join(cwd, "broken"));
+    await writeFile(
+      join(cwd, "broken/docket.yaml"),
+      "project: DKT\nbundle: missing\n",
+    );
+    for (const pin of [
+      "",
+      // biome-ignore lint/suspicious/noTemplateCurlyInString: the host passes the unexpanded placeholder literally.
+      "${workspaceFolder}",
+      "missing",
+      "docket.yaml",
+      "broken",
+    ]) {
+      const child = Bun.spawn(
+        [process.execPath, join(import.meta.dir, "index.ts"), "--repo", pin],
+        { cwd, stdin: "pipe", stdout: "pipe", stderr: "pipe", timeout: 3000 },
+      );
+      try {
+        const [code, stdout, stderr] = await Promise.all([
+          child.exited,
+          new Response(child.stdout).text(),
+          new Response(child.stderr).text(),
+        ]);
+        expect(code).toBe(1);
+        expect(stdout).toBe("");
+        expect(stderr).toContain("docket-mcp: --repo");
+      } finally {
+        child.kill();
+      }
+    }
+  } finally {
+    await rm(cwd, { recursive: true, force: true });
+  }
+}, 20000);

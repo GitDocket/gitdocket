@@ -417,8 +417,11 @@ export async function verifyUpgradeCompatibility(options: {
     // Current epic closure reaches customized adopters;
     // a stale current stamp never substitutes for the actual instructions.
     const epicSlug = "docket-epic";
-    const epicPrevious = historical.find((entry) => entry.bodies[epicSlug]);
     const epicCurrent = current.bodies[epicSlug];
+    const epicPrevious = historical.find(
+      (entry) =>
+        entry.bodies[epicSlug] && entry.bodies[epicSlug] !== epicCurrent,
+    );
     assert(epicPrevious && epicCurrent);
     const epicLocal =
       "Project requirement: retain the owner acceptance permalink.";
