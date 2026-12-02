@@ -151,13 +151,15 @@ function scanPublicContent(path: string, bytes: Uint8Array): void {
       "packages/core/src/prompt-routing.ts",
       "packages/mcp/src/server.ts",
     ].includes(path);
-  // This exact published 0.6.4 tools/list capture contains illustrative IDs
+  // The reviewed published tools/list captures contain illustrative IDs
   // already shipped in server.ts. Keep its provenance-bound bytes intact;
   // future captures need an explicit reviewed hash, not a path-wide exemption.
   const capturedPublicMcpSchema =
     path === "site/docs/mcp/tools.json" &&
-    sha256(bytes) ===
-      "f7df6cfe21de23074210e9af3a190f3716c39d93fcf46ee1ed272a569e764188";
+    [
+      "f7df6cfe21de23074210e9af3a190f3716c39d93fcf46ee1ed272a569e764188",
+      "e137e98146a1adf10371f8672611dbb6f15e6b7e5196d79905e61d22e71354c0",
+    ].includes(sha256(bytes));
   if (
     !syntheticIdSurface &&
     !capturedPublicMcpSchema &&

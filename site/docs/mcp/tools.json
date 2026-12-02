@@ -5,8 +5,27 @@
       "title": "Discover installed workflow extensions",
       "description": "Read current installed package availability, qualified workflow names, project choices and source paths. Read the selected canonical Markdown with source_page and relevant project_guidance before invocation. Only available workflows may be invoked; installation, discovery and tool bindings grant no task or external-write authority. Reread at each work boundary: running sessions may retain stale instructions. No lifecycle mutation or task selection occurs. Results are bounded to 24 KB and paginated; outputLimited explicitly directs oversized package inspection to CLI show before invocation.",
       "inputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
         "type": "object",
         "properties": {
+          "target": {
+            "type": "object",
+            "properties": {
+              "root": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 2048
+              },
+              "identity": {
+                "type": "string",
+                "pattern": "^[a-f0-9]{64}$"
+              }
+            },
+            "required": [
+              "root"
+            ],
+            "additionalProperties": false
+          },
           "id": {
             "description": "Optional exact package ID",
             "type": "string",
@@ -24,8 +43,7 @@
             "minimum": 1,
             "maximum": 100
           }
-        },
-        "$schema": "http://json-schema.org/draft-07/schema#"
+        }
       },
       "annotations": {
         "readOnlyHint": true,
@@ -40,8 +58,27 @@
       "title": "Orient and review",
       "description": "Read-only orientation — answer what is happening or what comes next from the shared Docket overview. The default brief view includes live selections, omitted counts and dated context. Request view: full for the compatibility evidence model, including state-of-play refresh. Brief and full overview both select workstreams by activity and readiness; `--full` restores the compatibility evidence model, not a complete open-epic inventory. Workstream totals and omitted counts describe admitted candidates, not every open epic. For open epics, call task_list with type: Epic, open: true directly.",
       "inputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
         "type": "object",
         "properties": {
+          "target": {
+            "type": "object",
+            "properties": {
+              "root": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 2048
+              },
+              "identity": {
+                "type": "string",
+                "pattern": "^[a-f0-9]{64}$"
+              }
+            },
+            "required": [
+              "root"
+            ],
+            "additionalProperties": false
+          },
           "view": {
             "default": "brief",
             "type": "string",
@@ -50,8 +87,7 @@
               "full"
             ]
           }
-        },
-        "$schema": "http://json-schema.org/draft-07/schema#"
+        }
       },
       "annotations": {
         "readOnlyHint": true,
@@ -66,15 +102,33 @@
       "title": "List ready tasks",
       "description": "Ready is derived, never written: a task is ready only when its stored status is `todo` and every dependency resolves to `done`; an unknown dependency blocks it. The ready queue puts ranked tasks first by ascending `rank`; rank ties and the unranked tail use priority (`p0` through `p3`), then ascending task ID as the stable fallback.",
       "inputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
         "type": "object",
         "properties": {
+          "target": {
+            "type": "object",
+            "properties": {
+              "root": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 2048
+              },
+              "identity": {
+                "type": "string",
+                "pattern": "^[a-f0-9]{64}$"
+              }
+            },
+            "required": [
+              "root"
+            ],
+            "additionalProperties": false
+          },
           "limit": {
             "type": "integer",
             "minimum": 1,
             "maximum": 1000
           }
-        },
-        "$schema": "http://json-schema.org/draft-07/schema#"
+        }
       },
       "annotations": {
         "readOnlyHint": true,
@@ -89,8 +143,27 @@
       "title": "List work items",
       "description": "Complete local work inventory with observed worktree progress, optionally filtered by recorded status or type. For open epics, call directly with type: Epic, open: true; no prerequisite overview. History remains included by default for compatibility. Omit limit for all matches; with limit/offset, continue until the final page. Use task_progress to discover tasks existing only on other branches.",
       "inputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
         "type": "object",
         "properties": {
+          "target": {
+            "type": "object",
+            "properties": {
+              "root": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 2048
+              },
+              "identity": {
+                "type": "string",
+                "pattern": "^[a-f0-9]{64}$"
+              }
+            },
+            "required": [
+              "root"
+            ],
+            "additionalProperties": false
+          },
           "status": {
             "description": "filter by status",
             "type": "string",
@@ -127,8 +200,7 @@
             "minimum": 0,
             "maximum": 9007199254740991
           }
-        },
-        "$schema": "http://json-schema.org/draft-07/schema#"
+        }
       },
       "annotations": {
         "readOnlyHint": true,
@@ -143,8 +215,27 @@
       "title": "Get a work item or decision",
       "description": "Full markdown source and parsed frontmatter for one id (aliases resolve).",
       "inputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
         "type": "object",
         "properties": {
+          "target": {
+            "type": "object",
+            "properties": {
+              "root": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 2048
+              },
+              "identity": {
+                "type": "string",
+                "pattern": "^[a-f0-9]{64}$"
+              }
+            },
+            "required": [
+              "root"
+            ],
+            "additionalProperties": false
+          },
           "id": {
             "type": "string",
             "minLength": 1,
@@ -153,8 +244,7 @@
         },
         "required": [
           "id"
-        ],
-        "$schema": "http://json-schema.org/draft-07/schema#"
+        ]
       },
       "annotations": {
         "readOnlyHint": true,
@@ -169,13 +259,31 @@
       "title": "Read task progress across worktrees",
       "description": "Bounded local worktree and committed-ref observations, including foreign-only tasks, conflicts and coverage; read-only.",
       "inputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
         "type": "object",
         "properties": {
+          "target": {
+            "type": "object",
+            "properties": {
+              "root": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 2048
+              },
+              "identity": {
+                "type": "string",
+                "pattern": "^[a-f0-9]{64}$"
+              }
+            },
+            "required": [
+              "root"
+            ],
+            "additionalProperties": false
+          },
           "id": {
             "type": "string"
           }
-        },
-        "$schema": "http://json-schema.org/draft-07/schema#"
+        }
       },
       "annotations": {
         "readOnlyHint": true,
@@ -190,8 +298,27 @@
       "title": "Lint the bundle",
       "description": "Run complete global conformance and practice validation. Default full view retains the diagnostic array. Summary is bounded to 8 KiB with global severity/category/code counts, prioritized source references and explicit omissions; changed_paths filters warnings only, never global errors. Optional baseline_path reads a complete saved CLI report inside this checkout; missing/incompatible evidence remains unknown. This read does not save reports or run CLI strict policy.",
       "inputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
         "type": "object",
         "properties": {
+          "target": {
+            "type": "object",
+            "properties": {
+              "root": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 2048
+              },
+              "identity": {
+                "type": "string",
+                "pattern": "^[a-f0-9]{64}$"
+              }
+            },
+            "required": [
+              "root"
+            ],
+            "additionalProperties": false
+          },
           "view": {
             "type": "string",
             "enum": [
@@ -223,8 +350,7 @@
             "minimum": 1,
             "maximum": 32
           }
-        },
-        "$schema": "http://json-schema.org/draft-07/schema#"
+        }
       },
       "annotations": {
         "readOnlyHint": true,
@@ -239,8 +365,27 @@
       "title": "Search the bundle",
       "description": "Ranked text search across every file in the bundle — tokenized multi-term queries, title/id matches boosted, best hits first; hits carry the owning concept's id plus its link neighborhood (outbound links and backlinks).",
       "inputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
         "type": "object",
         "properties": {
+          "target": {
+            "type": "object",
+            "properties": {
+              "root": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 2048
+              },
+              "identity": {
+                "type": "string",
+                "pattern": "^[a-f0-9]{64}$"
+              }
+            },
+            "required": [
+              "root"
+            ],
+            "additionalProperties": false
+          },
           "query": {
             "type": "string",
             "minLength": 1
@@ -254,8 +399,7 @@
         },
         "required": [
           "query"
-        ],
-        "$schema": "http://json-schema.org/draft-07/schema#"
+        ]
       },
       "annotations": {
         "readOnlyHint": true,
@@ -270,8 +414,27 @@
       "title": "Read a source page",
       "description": "Explicit bounded retrieval of exact bundle Markdown, including log.md. Returns source hash, line range and a continuation cursor; changed sources reject old cursors.",
       "inputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
         "type": "object",
         "properties": {
+          "target": {
+            "type": "object",
+            "properties": {
+              "root": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 2048
+              },
+              "identity": {
+                "type": "string",
+                "pattern": "^[a-f0-9]{64}$"
+              }
+            },
+            "required": [
+              "root"
+            ],
+            "additionalProperties": false
+          },
           "path": {
             "type": "string",
             "minLength": 1
@@ -305,8 +468,7 @@
         },
         "required": [
           "path"
-        ],
-        "$schema": "http://json-schema.org/draft-07/schema#"
+        ]
       },
       "annotations": {
         "readOnlyHint": true,
@@ -321,8 +483,28 @@
       "title": "Read project guidance",
       "description": "Read the optional authored project-guidance entry point before direct or tracked work. Returns exact bounded source, continuation cursor and explicit absent/invalid/unavailable states with link diagnostics. Follow remaining source pages and relevant scoped links using source_page before acting. Does not select work, read active-task state or execute procedures; scope and precedence remain agent judgment.",
       "inputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
         "type": "object",
-        "properties": {}
+        "properties": {
+          "target": {
+            "type": "object",
+            "properties": {
+              "root": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 2048
+              },
+              "identity": {
+                "type": "string",
+                "pattern": "^[a-f0-9]{64}$"
+              }
+            },
+            "required": [
+              "root"
+            ],
+            "additionalProperties": false
+          }
+        }
       },
       "annotations": {
         "readOnlyHint": true,
@@ -337,8 +519,27 @@
       "title": "Refresh wiki discovery",
       "description": "Refresh the generated bundle index after authorized source changes, preserving authored index regions. Does not select or change tracked work.",
       "inputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
         "type": "object",
         "properties": {
+          "target": {
+            "type": "object",
+            "properties": {
+              "root": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 2048
+              },
+              "identity": {
+                "type": "string",
+                "pattern": "^[a-f0-9]{64}$"
+              }
+            },
+            "required": [
+              "root"
+            ],
+            "additionalProperties": false
+          },
           "response": {
             "type": "string",
             "enum": [
@@ -346,8 +547,7 @@
               "full"
             ]
           }
-        },
-        "$schema": "http://json-schema.org/draft-07/schema#"
+        }
       },
       "annotations": {
         "readOnlyHint": false,
@@ -363,8 +563,27 @@
       "title": "Inspect a wiki page move",
       "description": "Plan an ordinary Reference/Spec/Playbook path move without writing. Returns affected paths, supported link replacements, blockers, unmanaged-reference warnings and a complete bundle version. Title-only edits use document_edit.",
       "inputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
         "type": "object",
         "properties": {
+          "target": {
+            "type": "object",
+            "properties": {
+              "root": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 2048
+              },
+              "identity": {
+                "type": "string",
+                "pattern": "^[a-f0-9]{64}$"
+              }
+            },
+            "required": [
+              "root"
+            ],
+            "additionalProperties": false
+          },
           "from": {
             "type": "string"
           },
@@ -375,8 +594,7 @@
         "required": [
           "from",
           "to"
-        ],
-        "$schema": "http://json-schema.org/draft-07/schema#"
+        ]
       },
       "annotations": {
         "readOnlyHint": true,
@@ -391,8 +609,27 @@
       "title": "Review Docket reconciliation",
       "description": "Plan explicitly selected Docket paths from a local ref or saved linked worktree. Bounded pages identify versions, semantic conflicts, drafts and derived index content; no writes, fetch, Git merge, task completion or application integration claim. Review exact sources before applying.",
       "inputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
         "type": "object",
         "properties": {
+          "target": {
+            "type": "object",
+            "properties": {
+              "root": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 2048
+              },
+              "identity": {
+                "type": "string",
+                "pattern": "^[a-f0-9]{64}$"
+              }
+            },
+            "required": [
+              "root"
+            ],
+            "additionalProperties": false
+          },
           "selection": {
             "type": "object",
             "properties": {
@@ -439,8 +676,7 @@
         },
         "required": [
           "selection"
-        ],
-        "$schema": "http://json-schema.org/draft-07/schema#"
+        ]
       },
       "annotations": {
         "readOnlyHint": true,
@@ -455,8 +691,27 @@
       "title": "Read a reconciliation source",
       "description": "Read exact bounded base/local/incoming/proposed source pages for a selected path, guarded by the reviewed plan version. Follow nextOffset for the remaining source before accepting semantic changes.",
       "inputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
         "type": "object",
         "properties": {
+          "target": {
+            "type": "object",
+            "properties": {
+              "root": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 2048
+              },
+              "identity": {
+                "type": "string",
+                "pattern": "^[a-f0-9]{64}$"
+              }
+            },
+            "required": [
+              "root"
+            ],
+            "additionalProperties": false
+          },
           "selection": {
             "type": "object",
             "properties": {
@@ -521,8 +776,7 @@
           "expectedVersion",
           "path",
           "side"
-        ],
-        "$schema": "http://json-schema.org/draft-07/schema#"
+        ]
       },
       "annotations": {
         "readOnlyHint": true,
@@ -537,6 +791,7 @@
       "title": "Apply reviewed Docket reconciliation",
       "description": "Apply one explicit disposition per selected path using a source-bound plan version. Semantic choices require reasons; terminal imports require acceptCompletion and local transition/dependency policy. Preserve original and planned bytes in a local recovery journal, keep unrelated code/drafts, and regenerate derived index content. No Git history or remote actions.",
       "inputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
         "type": "object",
         "properties": {
           "selection": {
@@ -619,14 +874,31 @@
               ],
               "additionalProperties": false
             }
+          },
+          "target": {
+            "type": "object",
+            "properties": {
+              "root": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 2048
+              },
+              "identity": {
+                "type": "string",
+                "pattern": "^[a-f0-9]{64}$"
+              }
+            },
+            "required": [
+              "root"
+            ],
+            "additionalProperties": false
           }
         },
         "required": [
           "selection",
           "expectedVersion",
           "choices"
-        ],
-        "$schema": "http://json-schema.org/draft-07/schema#"
+        ]
       },
       "annotations": {
         "readOnlyHint": false,
@@ -642,16 +914,34 @@
       "title": "Recover reviewed reconciliation",
       "description": "Resume using the retained recovery token; accept only original or already-applied source bytes. Preserve unrelated changes and fail for explicit review when they differ. Repeated successful recovery is a no-op; no rollback or implementation integration is implied.",
       "inputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
         "type": "object",
         "properties": {
+          "target": {
+            "type": "object",
+            "properties": {
+              "root": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 2048
+              },
+              "identity": {
+                "type": "string",
+                "pattern": "^[a-f0-9]{64}$"
+              }
+            },
+            "required": [
+              "root"
+            ],
+            "additionalProperties": false
+          },
           "token": {
             "type": "string"
           }
         },
         "required": [
           "token"
-        ],
-        "$schema": "http://json-schema.org/draft-07/schema#"
+        ]
       },
       "annotations": {
         "readOnlyHint": false,
@@ -667,8 +957,27 @@
       "title": "Apply a reviewed wiki page move",
       "description": "Recompute and apply a reviewed plan from from/to/expectedVersion; repair supported links and index. Does not change tracker state or guidance. If state is recovery_required, retain the receipt and use document_move_recover; originals remain in its journal.",
       "inputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
         "type": "object",
         "properties": {
+          "target": {
+            "type": "object",
+            "properties": {
+              "root": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 2048
+              },
+              "identity": {
+                "type": "string",
+                "pattern": "^[a-f0-9]{64}$"
+              }
+            },
+            "required": [
+              "root"
+            ],
+            "additionalProperties": false
+          },
           "from": {
             "type": "string"
           },
@@ -683,8 +992,7 @@
           "from",
           "to",
           "expectedVersion"
-        ],
-        "$schema": "http://json-schema.org/draft-07/schema#"
+        ]
       },
       "annotations": {
         "readOnlyHint": false,
@@ -700,16 +1008,34 @@
       "title": "Recover an interrupted wiki move",
       "description": "Resume a move using its recovery token. Validates the journal and original/planned source versions; unrelated changes require explicit reconciliation. Never blindly restore journal bytes.",
       "inputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
         "type": "object",
         "properties": {
+          "target": {
+            "type": "object",
+            "properties": {
+              "root": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 2048
+              },
+              "identity": {
+                "type": "string",
+                "pattern": "^[a-f0-9]{64}$"
+              }
+            },
+            "required": [
+              "root"
+            ],
+            "additionalProperties": false
+          },
           "token": {
             "type": "string"
           }
         },
         "required": [
           "token"
-        ],
-        "$schema": "http://json-schema.org/draft-07/schema#"
+        ]
       },
       "annotations": {
         "readOnlyHint": false,
@@ -725,8 +1051,27 @@
       "title": "Create a wiki page",
       "description": "Create an ordinary Reference, Spec or Playbook at a bundle-relative path; collisions are rejected. Search for existing knowledge first. Does not track work or activate guidance. Run index afterward.",
       "inputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
         "type": "object",
         "properties": {
+          "target": {
+            "type": "object",
+            "properties": {
+              "root": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 2048
+              },
+              "identity": {
+                "type": "string",
+                "pattern": "^[a-f0-9]{64}$"
+              }
+            },
+            "required": [
+              "root"
+            ],
+            "additionalProperties": false
+          },
           "path": {
             "type": "string"
           },
@@ -766,8 +1111,7 @@
           "type",
           "title",
           "body"
-        ],
-        "$schema": "http://json-schema.org/draft-07/schema#"
+        ]
       },
       "annotations": {
         "readOnlyHint": false,
@@ -783,8 +1127,27 @@
       "title": "Read an editable document or section",
       "description": "Read the complete body, title, description and version, or supply section to read one level-one section with the whole-source version. Section reads are not complete body drafts. Never use excerpts as replacement bodies.",
       "inputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
         "type": "object",
         "properties": {
+          "target": {
+            "type": "object",
+            "properties": {
+              "root": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 2048
+              },
+              "identity": {
+                "type": "string",
+                "pattern": "^[a-f0-9]{64}$"
+              }
+            },
+            "required": [
+              "root"
+            ],
+            "additionalProperties": false
+          },
           "path": {
             "type": "string"
           },
@@ -794,8 +1157,7 @@
         },
         "required": [
           "path"
-        ],
-        "$schema": "http://json-schema.org/draft-07/schema#"
+        ]
       },
       "annotations": {
         "readOnlyHint": true,
@@ -810,8 +1172,27 @@
       "title": "Save a versioned document edit",
       "description": "Replace the supplied body or one named level-one section, plus optional title/description, at expectedVersion. A newer source conflicts without writing. No tracker transitions or content judgment occur. Refresh discovery after the source batch.",
       "inputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
         "type": "object",
         "properties": {
+          "target": {
+            "type": "object",
+            "properties": {
+              "root": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 2048
+              },
+              "identity": {
+                "type": "string",
+                "pattern": "^[a-f0-9]{64}$"
+              }
+            },
+            "required": [
+              "root"
+            ],
+            "additionalProperties": false
+          },
           "path": {
             "type": "string"
           },
@@ -870,8 +1251,7 @@
           "path",
           "expectedVersion",
           "patch"
-        ],
-        "$schema": "http://json-schema.org/draft-07/schema#"
+        ]
       },
       "annotations": {
         "readOnlyHint": false,
@@ -887,8 +1267,27 @@
       "title": "Record a decision",
       "description": "Create an accepted Decision under decisions/ with the configured decision prefix and its own sequence. Record context, alternatives, choice and consequences. Does not start tracked work or change project guidance. Run index afterward to refresh the derived index.",
       "inputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
         "type": "object",
         "properties": {
+          "target": {
+            "type": "object",
+            "properties": {
+              "root": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 2048
+              },
+              "identity": {
+                "type": "string",
+                "pattern": "^[a-f0-9]{64}$"
+              }
+            },
+            "required": [
+              "root"
+            ],
+            "additionalProperties": false
+          },
           "title": {
             "type": "string",
             "minLength": 1
@@ -924,8 +1323,7 @@
         },
         "required": [
           "title"
-        ],
-        "$schema": "http://json-schema.org/draft-07/schema#"
+        ]
       },
       "annotations": {
         "readOnlyHint": false,
@@ -941,8 +1339,27 @@
       "title": "Create a work item",
       "description": "Create a Task or Epic with the next coordinated id. Supply body for complete authored Markdown in one exclusive source write (64 KiB); omit it for the legacy Context/Acceptance Criteria skeleton. Returns a usable source version; creation never picks up work. Refresh discovery and lint once after the final source batch.",
       "inputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
         "type": "object",
         "properties": {
+          "target": {
+            "type": "object",
+            "properties": {
+              "root": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 2048
+              },
+              "identity": {
+                "type": "string",
+                "pattern": "^[a-f0-9]{64}$"
+              }
+            },
+            "required": [
+              "root"
+            ],
+            "additionalProperties": false
+          },
           "title": {
             "type": "string",
             "minLength": 1
@@ -1003,8 +1420,7 @@
         },
         "required": [
           "title"
-        ],
-        "$schema": "http://json-schema.org/draft-07/schema#"
+        ]
       },
       "annotations": {
         "readOnlyHint": false,
@@ -1020,8 +1436,27 @@
       "title": "Change a work item's status",
       "description": "Move a work item through the state machine (invalid transitions are rejected). Moving to closed requires a disposition note. A project may permit closed Tasks or Epics to return to todo; that move requires a reason note and preserves the earlier disposition.",
       "inputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
         "type": "object",
         "properties": {
+          "target": {
+            "type": "object",
+            "properties": {
+              "root": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 2048
+              },
+              "identity": {
+                "type": "string",
+                "pattern": "^[a-f0-9]{64}$"
+              }
+            },
+            "required": [
+              "root"
+            ],
+            "additionalProperties": false
+          },
           "id": {
             "type": "string",
             "minLength": 1
@@ -1052,8 +1487,7 @@
         "required": [
           "id",
           "to"
-        ],
-        "$schema": "http://json-schema.org/draft-07/schema#"
+        ]
       },
       "annotations": {
         "readOnlyHint": false,
@@ -1069,8 +1503,27 @@
       "title": "Append a Log entry",
       "description": "Add a dated entry under an item's # Log section (newest first), creating the section if needed.",
       "inputSchema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
         "type": "object",
         "properties": {
+          "target": {
+            "type": "object",
+            "properties": {
+              "root": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 2048
+              },
+              "identity": {
+                "type": "string",
+                "pattern": "^[a-f0-9]{64}$"
+              }
+            },
+            "required": [
+              "root"
+            ],
+            "additionalProperties": false
+          },
           "id": {
             "type": "string",
             "minLength": 1
@@ -1090,8 +1543,7 @@
         "required": [
           "id",
           "entry"
-        ],
-        "$schema": "http://json-schema.org/draft-07/schema#"
+        ]
       },
       "annotations": {
         "readOnlyHint": false,

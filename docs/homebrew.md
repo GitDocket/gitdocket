@@ -1,6 +1,6 @@
 # Install with Homebrew
 
-GitDocket 0.6.4 is a public preview: expect rough edges and review agent changes. Public preview describes product maturity; the published packages use the latest channel and the GitHub release is not marked as a prerelease. See the [0.6.4 release notes](https://github.com/GitDocket/gitdocket/releases/tag/v0.6.4).
+GitDocket 0.6.5 is a public preview: expect rough edges and review agent changes. Public preview describes product maturity; the published packages use the latest channel and the GitHub release is not marked as a prerelease. See the [0.6.5 release notes](https://github.com/GitDocket/gitdocket/releases/tag/v0.6.5).
 
 Install GitDocket with Homebrew and verify both commands:
 

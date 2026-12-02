@@ -1,11 +1,11 @@
 {
   "schema": "gitdocket-published-mcp-capture/v1",
-  "capturedAt": "2026-10-05T22:57:45.967Z",
-  "captureMethod": "Actual MCP initialize followed by tools/list over stdio using the published npm-installed 0.6.4 executable and the repository-local MCP SDK client. No schema or description normalization.",
-  "executableVersion": "0.6.4",
+  "capturedAt": "2026-12-02T21:58:22.996373+00:00",
+  "captureMethod": "MCP initialize and tools/list over stdio using the public npm-installed executable launched outside a Docket checkout. The response result is serialized as JSON with its original fields, tool order, schemas and descriptions.",
+  "executableVersion": "0.6.5",
   "serverInfo": {
     "name": "docket",
-    "version": "0.6.4"
+    "version": "0.6.5"
   },
   "platform": "darwin",
   "architecture": "arm64",
@@ -37,56 +37,56 @@
     "set_status",
     "append_log"
   ],
-  "outputSha256": "f7df6cfe21de23074210e9af3a190f3716c39d93fcf46ee1ed272a569e764188",
+  "outputSha256": "e137e98146a1adf10371f8672611dbb6f15e6b7e5196d79905e61d22e71354c0",
   "packages": [
     {
       "name": "@gitdocket/mcp",
-      "version": "0.6.4",
+      "version": "0.6.5",
       "gitdocketSource": {
         "kind": "public-export",
-        "commit": "2cd22a4ca6dc7b63148ab42f4583dfc858e0efe6",
-        "exportSha256": "e300e4603387bbbc870d433e975cb53a5b111494a30968e2927940457f374b0c"
+        "commit": "654986982a0fa2f74f549603d84ee47cb836d2fb",
+        "exportSha256": "c721690bf2ce9611b2980315e14a3779671e506b4c3c12b6d5221b6c3388a168"
       },
-      "resolved": "https://registry.npmjs.org/@gitdocket/mcp/-/mcp-0.6.4.tgz",
-      "integrity": "sha512-fsyUkYW82YJWOPnzJTpaff0kBYaIbWU+a9YgVEubNdkuQVv2cZV7hq7tU63/R0LZ9dwdHJ/mGf0MxJHDYKNi+g=="
+      "resolved": "https://registry.npmjs.org/@gitdocket/mcp/-/mcp-0.6.5.tgz",
+      "integrity": "sha512-/ylcyKWVVb2N75d9uvOqWWitiWQ2qbt1ThWTG+xemDlHRu2BaWrHQPblFBFxcimIzVbL/i2XJ4CqIEabw0KO9A=="
     },
     {
       "name": "@gitdocket/cli",
-      "version": "0.6.4",
+      "version": "0.6.5",
       "gitdocketSource": {
         "kind": "public-export",
-        "commit": "2cd22a4ca6dc7b63148ab42f4583dfc858e0efe6",
-        "exportSha256": "e300e4603387bbbc870d433e975cb53a5b111494a30968e2927940457f374b0c"
+        "commit": "654986982a0fa2f74f549603d84ee47cb836d2fb",
+        "exportSha256": "c721690bf2ce9611b2980315e14a3779671e506b4c3c12b6d5221b6c3388a168"
       },
-      "resolved": "https://registry.npmjs.org/@gitdocket/cli/-/cli-0.6.4.tgz",
-      "integrity": "sha512-Mhz4XT7+DVxWrf0E6NEPI/V4NvUgEgBLcD29Ky2tR8VSnGT3K5mAzDfwBIXX4E2YYQfAAy232OXEDMuh2Zs+SA=="
+      "resolved": "https://registry.npmjs.org/@gitdocket/cli/-/cli-0.6.5.tgz",
+      "integrity": "sha512-0pp+9XgIf3Zst6nSoaKtr61ee2/toOvJVgZiepgfhH6MkPe70FQ+Z05LL8dgyDhApyFqf5vYJKLI37zJZkmWEg=="
     },
     {
       "name": "@gitdocket/bin-darwin-arm64",
-      "version": "0.6.4",
+      "version": "0.6.5",
       "gitdocketSource": {
         "kind": "public-export",
-        "commit": "2cd22a4ca6dc7b63148ab42f4583dfc858e0efe6",
-        "exportSha256": "e300e4603387bbbc870d433e975cb53a5b111494a30968e2927940457f374b0c"
+        "commit": "654986982a0fa2f74f549603d84ee47cb836d2fb",
+        "exportSha256": "c721690bf2ce9611b2980315e14a3779671e506b4c3c12b6d5221b6c3388a168"
       },
-      "resolved": "https://registry.npmjs.org/@gitdocket/bin-darwin-arm64/-/bin-darwin-arm64-0.6.4.tgz",
-      "integrity": "sha512-Xu9A8OztudhkWTcdZjg9aogiRANQK9kq5nPc82SR7cw3G6Ry7qF0qkO1Le+kLNbhfh+yEuZl5F0JsrkyuhyT2Q=="
+      "resolved": "https://registry.npmjs.org/@gitdocket/bin-darwin-arm64/-/bin-darwin-arm64-0.6.5.tgz",
+      "integrity": "sha512-uMUMaT9V8kh1PW5YzQd26KgskOYqygOK9/Txtfc7+Ena4FHmisGG86J7t8NmXz1eW7p7XdknX65RXXo/K/dx2Q=="
     }
   ],
   "download": "https://gitdocket.com/docs/mcp/tools.json",
   "historical": "https://gitdocket.com/docs/mcp/tools-0.6.0.json",
   "binary": {
     "name": "docket-mcp",
-    "sha256": "1ece6976660993f160d44245ebee2631a45f8b95f92798dd4dea45ca54665003"
+    "sha256": "20652b7c47a0546a1d773b6560bb704d3330f3fea094e4d63ec958a2a783577b"
   },
   "build": {
-    "version": "0.6.4",
+    "version": "0.6.5",
     "target": "darwin-arm64",
     "bunVersion": "1.4.2",
     "source": {
       "kind": "public-export",
-      "commit": "2cd22a4ca6dc7b63148ab42f4583dfc858e0efe6",
-      "exportSha256": "e300e4603387bbbc870d433e975cb53a5b111494a30968e2927940457f374b0c"
+      "commit": "654986982a0fa2f74f549603d84ee47cb836d2fb",
+      "exportSha256": "c721690bf2ce9611b2980315e14a3779671e506b4c3c12b6d5221b6c3388a168"
     }
   }
 }
